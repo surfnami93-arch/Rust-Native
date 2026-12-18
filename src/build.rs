@@ -1,5 +1,6 @@
 use std::fs;
 use std::io;
+use std::io::ErrorKind;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
@@ -17,6 +18,12 @@ impl Build {
     pub fn build(path: &Path, build_type: &'static str) -> io::Result<()> {
         let project_pass = path;
         let project_name = project_pass.file_name().unwrap();
+        if !(project_pass.join("Rustn.toml").exists()) {
+            return Err(io::Error::new(
+                ErrorKind::NotFound,
+                "このプロジェクトにRustn.tomlが記載されていません",
+            ));
+        }
         let file_set: Vec<PathBuf> = WalkDir::new(path.to_path_buf())
             .into_iter()
             .filter_entry(|e| {
@@ -60,7 +67,7 @@ impl Build {
         for data in &mut file_set_all {
             if data.path.extension().and_then(|e| e.to_str()) == Some("rsx") {
                 let file_name_for = &data.path_ord.file_name().unwrap();
-                println!("Transforming rust... ==> {}", file_name_for.display());
+                println!("Transforming rust... => {}", file_name_for.display());
                 let content = fs::read_to_string(data.path_ord.clone())?;
                 data.contents = crate::convert::ConvertRs::convert_rs(&content);
                 if data.path.extension().and_then(|e| e.to_str()) == Some("rsx") {
@@ -68,7 +75,7 @@ impl Build {
                 }
             } else {
                 let file_name_for = &data.path_ord.file_name().unwrap();
-                println!("Transforming toml... ==> {}", file_name_for.display());
+                println!("Transforming toml... => {}", file_name_for.display());
                 let content = fs::read_to_string(data.path_ord.clone())?;
                 data.contents = crate::convert::ConvertToml::convert_toml(&content);
                 if let Some(stem) = data.path.file_stem().and_then(|s| s.to_str()) {
@@ -111,7 +118,7 @@ impl Build {
 }
 
 fn cargo_excuting(path: PathBuf, type_str: &'static str) -> io::Result<()> {
-    let cargo_path = crate::utils::command_utils::cargo_search_command()?;
+    let cargo_path = crate::utils::cargo_search_command()?;
     assert!(path.is_absolute(), "pathが相対パスになっている");
     assert!(path.exists(), "pathが存在しない: {:?}", path);
     assert!(path.is_dir(), "pathがディレクトリでない: {:?}", path);

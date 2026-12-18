@@ -1,4 +1,4 @@
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct ConvertRs {
     count: usize,
     whatfunction: usize,
@@ -18,42 +18,28 @@ pub struct ConvertRs {
     what: What,
 }
 
-#[derive(Debug, Clone, Eq, PartialEq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Eq, PartialEq, PartialOrd, Ord, Default)]
 pub enum What {
+    #[default]
     Non,
     Thread,
 }
 
 impl<'a> ConvertRs {
     pub fn convert_rs(text: &'a str) -> String {
-        let mut convert = Self {
-            count: 0,
-            new_text: String::new(),
-            is_single: false,
-            is_dable: false,
-            isfunction: false,
-            whatfunction: 0,
-            singlecotenshon: "'".chars().next().unwrap(),
-            vec_text: Vec::new(),
-            is_brackets: false,
-            count_len: 0,
-            is_name: false,
-            is_type: false,
-            curly_count: 0,
-            thread_value: String::new(),
-            continue_count: 0,
-            what: What::Non,
-        };
+        let mut convert = Self::default();
         convert.vec_text = text.chars().collect::<Vec<char>>();
-        let copy_vec_text = text.chars().collect::<Vec<char>>();
+        let copy_vec_text = convert.vec_text.clone();
         for c in convert.vec_text {
             let mut c = c;
             if convert.what == What::Thread && convert.curly_count == 2 {
                 convert.thread_value.push(c);
+                convert.count += 1;
                 continue;
             }
             if convert.continue_count != 0 {
                 convert.continue_count -= 1;
+                convert.count += 1;
                 continue;
             }
             match c {
@@ -83,6 +69,8 @@ impl<'a> ConvertRs {
                     convert.count_len += 1;
                     convert.whatfunction = 1;
                     convert.is_name = true;
+
+                    convert.count += 1;
                     continue; // 通常の push をスキップ
                 }
                 colon if colon == ':' && convert.whatfunction == 2 && convert.is_brackets => {
@@ -143,10 +131,11 @@ impl<'a> ConvertRs {
                 print
                     if print == 'p'
                         && !convert.is_name
-                        && !convert.isfunction
+                        && convert.isfunction
                         && get_force_str(&copy_vec_text, convert.count + 1) == "(".to_string() =>
                 {
                     convert.new_text.push_str("println!");
+                    convert.count += 1;
                     continue;
                 }
                 thread
@@ -158,6 +147,7 @@ impl<'a> ConvertRs {
                     convert.what = What::Thread;
                     convert.continue_count = 5;
                     convert.new_text.push_str("thread::scope(|s| ");
+                    convert.count += 1;
                     continue;
                 }
                 var if var == 'v'
@@ -165,7 +155,8 @@ impl<'a> ConvertRs {
                     && get_force_str(&copy_vec_text, convert.count + 2) == "ar".to_string() =>
                 {
                     convert.continue_count = 2;
-                    convert.new_text.push_str("var mut");
+                    convert.new_text.push_str("let mut");
+                    convert.count += 1;
                     continue;
                 }
                 '\n' => {}
@@ -178,7 +169,7 @@ impl<'a> ConvertRs {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct ConvertToml {
     is_in: bool,
     vec_text: Vec<char>,
@@ -193,23 +184,13 @@ pub struct ConvertToml {
 }
 impl ConvertToml {
     pub fn convert_toml(text: &str) -> String {
-        let mut convert = Self {
-            is_in: false, // []のなか
-            vec_text: Vec::new(),
-            new_text: String::new(),
-            is_under: false, // []のあと
-            is_single: false,
-            is_dable: false,
-            singlecotenshon: "'".chars().next().unwrap(),
-            is_value: false,
-            count: 0,
-            next_continue: false,
-        };
+        let mut convert = Self::default();
         convert.vec_text = text.chars().collect::<Vec<char>>();
-        let copy_vec_text = text.chars().collect::<Vec<char>>();
+        let copy_vec_text = convert.vec_text.clone();
         for c in convert.vec_text {
             if convert.next_continue {
                 convert.next_continue = false;
+                convert.count += 1;
                 continue;
             }
             match c {
@@ -231,8 +212,7 @@ impl ConvertToml {
                 }
                 package
                     if package == 'p'
-                        && get_force_str_toml(&copy_vec_text, convert.count + 1)
-                            == "a".to_string()
+                        && get_force_str(&copy_vec_text, convert.count + 1) == "a".to_string()
                         && convert.is_in
                         && !convert.is_value
                         && !(get_force_str(&copy_vec_text, convert.count + 6)
@@ -240,29 +220,31 @@ impl ConvertToml {
                 {
                     convert.new_text.push_str("package");
                     convert.next_continue = true;
+                    convert.count += 1;
                     continue;
                 }
                 dependencies
                     if dependencies == 'd'
-                        && get_force_str_toml(&copy_vec_text, convert.count + 1)
-                            == "e".to_string()
+                        && get_force_str(&copy_vec_text, convert.count + 1) == "e".to_string()
                         && convert.is_in
                         && !convert.is_value
-                        && !(get_force_str_toml(&copy_vec_text, convert.count + 12)
+                        && !(get_force_str(&copy_vec_text, convert.count + 11)
                             == "ependencies".to_string()) =>
                 {
                     convert.new_text.push_str("dependencies");
                     convert.next_continue = true;
+                    convert.count += 1;
                     continue;
                 }
                 workspace_version
                     if workspace_version == 'w'
                         && !convert.is_value
-                        && get_force_str_toml(&copy_vec_text, convert.count + 3) == ".ve"
-                        && !(get_force_str_toml(&copy_vec_text, convert.count + 16)
+                        && get_force_str(&copy_vec_text, convert.count + 3) == ".ve"
+                        && !(get_force_str(&copy_vec_text, convert.count + 16)
                             == "orkspace.version") =>
                 {
                     convert.new_text.push_str("workspace.version");
+                    convert.count += 1;
                     continue;
                 }
 
@@ -279,17 +261,6 @@ impl ConvertToml {
 }
 
 fn get_force_str(s: &Vec<char>, point: usize) -> String {
-    match s.get(point + 1) {
-        Some(p) => {
-            return p.to_string();
-        }
-        None => {
-            return "nagawgawgawgawgawgasfas".to_string();
-        }
-    }
-}
-
-fn get_force_str_toml(s: &Vec<char>, point: usize) -> String {
     match s.get(point) {
         Some(p) => {
             return p.to_string();
@@ -299,3 +270,5 @@ fn get_force_str_toml(s: &Vec<char>, point: usize) -> String {
         }
     }
 }
+
+// 範囲型でその範囲にあったらTrueを返す
