@@ -152,7 +152,7 @@ impl<'a> ConvertRs {
                 }
                 var if var == 'v'
                     && convert.isfunction
-                    && get_force_str(&copy_vec_text, convert.count + 2) == "ar".to_string() =>
+                    && get_force_str(&copy_vec_text, convert.count + 3) == "ar ".to_string() =>
                 {
                     convert.continue_count = 2;
                     convert.new_text.push_str("let mut");
@@ -244,6 +244,103 @@ impl ConvertToml {
                             == "orkspace.version") =>
                 {
                     convert.new_text.push_str("workspace.version");
+                    convert.count += 1;
+                    continue;
+                }
+
+                '\n' => {
+                    convert.is_value = false;
+                }
+                _ => {}
+            };
+            convert.new_text.push(c);
+            convert.count += 1;
+        }
+        convert.new_text
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct ConvertCargoToml {
+    is_in: bool,
+    vec_text: Vec<char>,
+    new_text: String,
+    is_under: bool,
+    is_single: bool,
+    is_dable: bool,
+    singlecotenshon: char,
+    is_value: bool,
+    count: usize,
+    next_continue: bool,
+    is_in_continue: bool,
+}
+impl ConvertCargoToml {
+    pub fn convert_cargo_toml(text: &str) -> String {
+        let mut convert = Self::default();
+        convert.vec_text = text.chars().collect::<Vec<char>>();
+        let copy_vec_text = convert.vec_text.clone();
+        for c in convert.vec_text {
+            if convert.next_continue {
+                convert.next_continue = false;
+                convert.count += 1;
+                continue;
+            }
+            if convert.is_in_continue {
+                if c == ']' {
+                    convert.is_in_continue = false;
+                } else {
+                    convert.count += 1;
+                    continue;
+                }
+            }
+            match c {
+                x if x == convert.singlecotenshon && !convert.is_dable => {
+                    convert.is_single = !convert.is_single; // single シングルクオーテーションがあったらダブルが効かないように
+                }
+                d if d == '"' && !convert.is_single => {
+                    convert.is_dable = !convert.is_dable; // dable ダブルクオーテーションがあったらシングルが効かないように
+                }
+                '[' => {
+                    convert.is_in = true;
+                }
+                ']' => {
+                    convert.is_in = false;
+                    convert.is_under = true;
+                }
+                ecol if ecol == '=' && !convert.is_value => {
+                    convert.is_value = true;
+                }
+                package
+                    if package == 'p'
+                        && convert.is_in
+                        && !convert.is_value
+                        && get_force_str(&copy_vec_text, convert.count + 6)
+                            == "ackage".to_string() =>
+                {
+                    convert.new_text.push_str("pa");
+                    convert.is_in_continue = true;
+                    convert.count += 1;
+                    continue;
+                }
+                dependencies
+                    if dependencies == 'd'
+                        && convert.is_in
+                        && !convert.is_value
+                        && get_force_str(&copy_vec_text, convert.count + 11)
+                            == "ependencies".to_string() =>
+                {
+                    convert.new_text.push_str("de");
+                    convert.is_in_continue = true;
+                    convert.count += 1;
+                    continue;
+                }
+                workspace_version
+                    if workspace_version == 'w'
+                        && !convert.is_value
+                        && get_force_str(&copy_vec_text, convert.count + 16)
+                            == "orkspace.version" =>
+                {
+                    convert.new_text.push_str("w.ve");
                     convert.count += 1;
                     continue;
                 }

@@ -66,8 +66,14 @@ fn main() {
     match cmds.get(1).map(|s| s.as_str()) {
         Some("new") => {
             match check(&cmds) {
-                Some(r) => New::new(&path, r),
-                None => panic!("ファイル名を指定してください"),
+                Some(r) => {
+                    if path.join(r).exists() {
+                        println!("{r}は既に存在します");
+                        return;
+                    }
+                    New::new(&path, r)
+                }
+                None => panic!("プロジェクト名を指定してください"),
             }
             return;
         }
@@ -138,19 +144,27 @@ fn main() {
             deploy();
         }
         Some(_) => {
+            let project_name = path.file_name().unwrap();
+            let cargo_pass = path.join("target").join("cargo").join(&project_name);
+            if !(cargo_pass.exists()) {
+                println!(
+                    "target/cargo/{}が存在しません, 一度コンパイルしてから実行してください",
+                    project_name.display()
+                );
+                return;
+            }
+            let args = match cmds.get(1..) {
+                Some(s) if !s.is_empty() => s.to_vec(),
+                _ => vec![String::new()],
+            };
             Command::new(crate::utils::cargo_search_command().unwrap())
-                .args(match cmds.get(1..) {
-                    Some(s) if !s.is_empty() => s.to_vec(),
-                    _ => vec![String::new()],
-                })
-                .current_dir(
-                    &path
-                        .join("target")
-                        .join("cargo")
-                        .join(path.file_name().unwrap()),
-                )
+                .args(&args)
+                .current_dir(&cargo_pass)
                 .status()
                 .unwrap();
+            if args.first().map(|s| s.as_str()) == Some("add") {
+                back_cargo();
+            }
         }
         None => {}
     }
@@ -361,4 +375,18 @@ fn clear_readonly(path: &Path) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+fn back_cargo() {
+    let path = utils::dir();
+    let project_name = path.file_name().unwrap();
+    let cargo_toml = path
+        .join("target")
+        .join("cargo")
+        .join(project_name)
+        .join("Cargo.toml");
+    let rustn_toml = path.join("Rustn.toml");
+    let read = fs::read_to_string(cargo_toml).unwrap();
+    let trans_read = convert::ConvertCargoToml::convert_cargo_toml(read.as_str());
+    fs::write(rustn_toml, trans_read).unwrap();
 }
