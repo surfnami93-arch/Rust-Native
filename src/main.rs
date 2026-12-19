@@ -42,8 +42,8 @@ new [project name]:                 指定のプロジェクト名のプロジ�
 -v or -version or --v or --version: バージョンを表示します。
 licence or -licence:                ライセンスを表示します。
 -help or help:                      ヘルプを表示します。
-rollback                            GitHub側のデータを上書きします
-deploy                              GitHub側にデプロイします
+rollback                            GitHub側のデータを使ってプロジェクトを上書きします
+deploy                              GitHub側のデータを上書きします
 connect                             GitHub側とつなぎます
 delete [project_name]               プロジェクトを削除します
 _ [cargo_command]                   Cargoのコマンドを実行します
@@ -58,7 +58,7 @@ fn main() {
         let _ = crate::utils::JsonSystem::save_state(&state);
         println!("\n     Welcome to Rust Native! Type help for a list of commands.\n");
         println!(
-            "HomePage: https://rustnative.porikun.net  Doc: https://rustnative.porikun.net/doc "
+            "HomePage: https://rustnative.porikun.net  Doc: https://rustnative.porikun.net/doc GitHub: https://github.com/surfnami93-arch/Rust-Native"
         );
     }
     let cmds: Vec<String> = env::args().collect();
