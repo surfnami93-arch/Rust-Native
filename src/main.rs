@@ -216,6 +216,7 @@ fn deploy() {
                 );
         let content = r#"
 /target
+state.json
 "#;
         fs::write(path.join(".gitignore"), content).unwrap();
         if version.trim().is_empty() {
