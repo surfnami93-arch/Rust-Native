@@ -2,14 +2,17 @@ use std::fs;
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::process::Command;
+use std::thread;
+use std::time::Duration;
 
 fn main() {
-    let la = input("Please select a language. English: E | Japanese: J");
+    let la = input("Please select a language. English: E | Japanese: J: ");
     match la.as_str() {
         "E" => english_main(),
         "J" => japanese_main(),
         _ => panic!("This is an unrecognized language."),
     }
+    thread::sleep(Duration::from_secs(3));
 }
 
 fn japanese_main() {
